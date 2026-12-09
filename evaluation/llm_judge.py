@@ -10,6 +10,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 EVALUATION_DIR = Path(__file__).resolve().parent
+RESULTS_DIR = EVALUATION_DIR / "results"
 JUDGE_MODEL = os.getenv("OPENAI_JUDGE_MODEL", "gpt-5-mini")
 
 
@@ -155,7 +156,7 @@ def judge_answer(client: OpenAI, case: dict) -> dict:
 
 
 def evaluate_file(client: OpenAI, filename: str) -> list:
-    path = EVALUATION_DIR / filename
+    path = RESULTS_DIR / filename
 
     cases = json.loads(path.read_text(encoding="utf-8"))
 
@@ -198,7 +199,7 @@ def main():
         )
     }
 
-    output_path = EVALUATION_DIR / "judge_results.json"
+    output_path = RESULTS_DIR / "judge_results.json"
 
     output_path.write_text(
         json.dumps(results, ensure_ascii=False, indent=2),

@@ -14,10 +14,10 @@ from source_handler import extract_sources
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-DATASET_PATH = ROOT_DIR / "evaluation" / "evaluation_dataset.json"
+DATASET_PATH = ROOT_DIR / "evaluation" / "data" / "evaluation_dataset.json"
 
 SYNTHETIC_DATA_PATH = (
-    ROOT_DIR / "evaluation" / "synthetic_market_data.json"
+    ROOT_DIR / "evaluation" / "data" / "synthetic_market_data.json"
 )
 
 
@@ -234,7 +234,7 @@ def main():
 
             print(f"Evaluation failed: {error}")
 
-    output_path = ROOT_DIR / "evaluation" / "results.json"
+    output_path = ROOT_DIR / "evaluation" / "results" / "results.json"
 
     output_path.write_text(
         json.dumps(results, ensure_ascii=False, indent=2),
