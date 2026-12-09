@@ -255,9 +255,9 @@ def test_get_etf_metrics(fake_ticker):
     assert result["quote_type"] == "ETF"
     assert result["total_assets"] == 500_000_000_000
     assert result["trailing_pe"] == 22.5
-    assert result["dividend_yield"] == 1.03
+    assert result["dividend_yield_pct"] == 1.03
     assert result["total_revenue"] is None
-    assert result["profit_margin"] is None
+    assert result["profit_margin_pct"] is None
     assert result["market_cap"] is None
 
 

@@ -146,6 +146,10 @@ def get_market_data(
     return result
 
 
+def _fraction_to_pct(value):
+    return None if value is None else round(value * 100, 2)
+
+
 def get_company_metrics(symbol: str) -> dict:
     """Retrieve company or ETF information and financial fundamentals."""
 
@@ -172,8 +176,9 @@ def get_company_metrics(symbol: str) -> dict:
         "trailing_pe": info.get("trailingPE"),
         "forward_pe": info.get("forwardPE"),
         "total_revenue": info.get("totalRevenue"),
-        "profit_margin": info.get("profitMargins"),
-        "dividend_yield": info.get("dividendYield"),
+        "profit_margin_pct": _fraction_to_pct(info.get("profitMargins")),
+        # Yahoo Finance already reports dividendYield as a percentage.
+        "dividend_yield_pct": info.get("dividendYield"),
         "total_assets": info.get("totalAssets"),
         "52_week_high": info.get("fiftyTwoWeekHigh"),
         "52_week_low": info.get("fiftyTwoWeekLow"),
