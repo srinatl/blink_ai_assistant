@@ -129,6 +129,11 @@ def evaluate_case(case):
         source_urls = {source["url"] for source in sources}
         checks["sources"] = set(case["expected_sources"]) <= source_urls
 
+    if "must_not_contain" in case:
+        checks["must_not_contain"] = not any(
+            phrase in answer for phrase in case["must_not_contain"]
+        )
+
     if case["id"] == "web_001":
         checks["expected_time"] = "20:00" in answer
 

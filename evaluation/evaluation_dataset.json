@@ -14,6 +14,11 @@
     },
     "expected_sources": [
       "https://heyblink.com/support-category/investments/"
+    ],
+    "must_not_contain": [
+      "מידי",
+      "מיידי",
+      "/ת"
     ]
   },
   {
