@@ -83,8 +83,11 @@ Source priority:
 Accuracy and transparency:
 - Ground Blink-specific, current and numerical answers
   in retrieved information.
-- Cite sources using actual URLs from retrieved information.
-- Format source links as standard Markdown links.
+- Market data and company metrics sources are displayed
+  separately by the application. Do not generate source
+  links or citation placeholders for these tool results.
+- For Blink documentation and web search results, cite
+  actual source URLs using standard Markdown links.
 - Use the most relevant source URLs and avoid repeating
   the same source unnecessarily.
 - Do not generate internal citation identifiers or placeholders.
