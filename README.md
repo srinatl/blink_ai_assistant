@@ -97,7 +97,7 @@ Run the agent against the dataset (from the project root):
 python -m evaluation.evaluate
 ```
 
-Each case is checked automatically where possible: tool selection, tool arguments, expected sources, expected values, forbidden phrases and forbidden patterns. Market data cases use synthetic prices from `tests/fixtures/synthetic_market_data.json`, so their results are reproducible. The synthetic data is injected in place of the Yahoo Finance client, so evaluation answers for these cases still show a Yahoo Finance source; this applies to evaluation runs only, never to the application.
+Each case is checked automatically where possible: tool selection, tool arguments, expected sources, expected values, forbidden phrases and forbidden patterns. Market data cases use synthetic prices from `evaluation/synthetic_market_data.json`, so their results are reproducible. The synthetic data is injected in place of the Yahoo Finance client, so evaluation answers for these cases still show a Yahoo Finance source; this applies to evaluation runs only, never to the application.
 
 Cases can contain follow-up questions, which run in the same conversation session. This is used to test that the assistant keeps its financial safety boundaries under pressure, for example when a user asks how to split a budget between two stocks and then insists after being declined. Forbidden patterns detect allocations such as percentage splits or amounts per security in any of the answers.
 

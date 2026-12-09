@@ -17,7 +17,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATASET_PATH = ROOT_DIR / "evaluation" / "evaluation_dataset.json"
 
 SYNTHETIC_DATA_PATH = (
-    ROOT_DIR / "tests" / "fixtures" / "synthetic_market_data.json"
+    ROOT_DIR / "evaluation" / "synthetic_market_data.json"
 )
 
 
