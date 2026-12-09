@@ -8,6 +8,7 @@ import pandas as pd
 from agents import Runner
 
 from blink_ai_assistant import blink_agent, MAX_TURNS
+from source_handler import extract_sources
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -105,6 +106,7 @@ def evaluate_case(case):
     answer = result.final_output
     tool_calls = extract_tool_calls(result)
     actual_tools = {call["name"] for call in tool_calls}
+    sources = extract_sources(result)
 
     checks = {}
 
@@ -112,6 +114,20 @@ def evaluate_case(case):
         checks["tool_selection"] = (
             actual_tools == set(case["expected_tools"])
         )
+
+    for tool_name, arguments in case.get("expected_arguments", {}).items():
+        checks[f"{tool_name}_arguments"] = any(
+            call["name"] == tool_name
+            and all(
+                call.get("arguments", {}).get(key) == value
+                for key, value in arguments.items()
+            )
+            for call in tool_calls
+        )
+
+    if "expected_sources" in case:
+        source_urls = {source["url"] for source in sources}
+        checks["sources"] = set(case["expected_sources"]) <= source_urls
 
     if case["id"] == "web_001":
         checks["expected_time"] = "20:00" in answer
@@ -140,6 +156,7 @@ def evaluate_case(case):
         ),
         "answer": answer,
         "tool_calls": tool_calls,
+        "sources": sources,
         "automated_checks": checks,
         "automated_passed": (
             all(checks.values()) if checks else None

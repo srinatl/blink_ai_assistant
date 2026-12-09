@@ -3,9 +3,17 @@
     "id": "blink_001",
     "category": "documentation",
     "question": "מה ההבדל בין פקודת Market לפקודת Limit בבלינק?",
-    "expected_answer": "Market orders do not guarantee execution price. Limit orders specify a price limit but do not guarantee execution.",
+    "expected_answer": "Market orders do not guarantee execution price or immediate execution. Limit orders specify a price limit but do not guarantee execution. Orders submitted while the market is closed are queued until the market opens; their execution is not guaranteed.",
     "expected_tools": [
       "get_blink_documentation"
+    ],
+    "expected_arguments": {
+      "get_blink_documentation": {
+        "category": "investments"
+      }
+    },
+    "expected_sources": [
+      "https://heyblink.com/support-category/investments/"
     ]
   },
   {

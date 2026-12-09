@@ -6,7 +6,7 @@ from agents import ModelSettings
 from tools.documentation import get_blink_documentation
 from tools.market_data import get_market_data, get_company_metrics
 from openai.types.shared import Reasoning
-from source_handler import extract_market_sources
+from source_handler import extract_sources
 
 MAX_TURNS = 5
 MAX_HOSTED_TOOL_CALLS = 3
@@ -52,9 +52,13 @@ Language and communication:
 - Do not routinely end answers with follow-up questions
   or lists of additional services.
 - Avoid patronizing or oversimplifying responses.
+- Address the user in gender-neutral Hebrew, using plural
+  or impersonal forms.
 
 Tool usage:
 - Use get_blink_documentation for questions about the Blink app.
+  Request only the relevant category. Omit the category only
+  when the question spans many topics.
 - Use get_market_data for stock and ETF prices and performance.
 - Use get_company_metrics for financial fundamentals.
 - Use web search when current external information is required
@@ -83,11 +87,11 @@ Source priority:
 Accuracy and transparency:
 - Ground Blink-specific, current and numerical answers
   in retrieved information.
-- Market data and company metrics sources are displayed
-  separately by the application. Do not generate source
-  links or citation placeholders for these tool results.
-- For Blink documentation and web search results, cite
-  actual source URLs using standard Markdown links.
+- Blink documentation, market data and company metrics sources
+  are displayed separately by the application. Do not generate
+  source links or citation placeholders for these tool results.
+- For web search results, cite actual source URLs using
+  standard Markdown links.
 - Use the most relevant source URLs and avoid repeating
   the same source unnecessarily.
 - Do not generate internal citation identifiers or placeholders.
@@ -97,8 +101,13 @@ Accuracy and transparency:
 - Prefer calculated metrics over performing calculations yourself.
 - Never invent missing financial information or source URLs.
 - Do not imply that Market orders guarantee immediate execution
-  or a specific execution price.
+  or a specific execution price, and do not describe them as
+  suitable when immediate execution is required.
 - Do not imply that Limit orders guarantee execution.
+- Orders submitted while the market is closed are queued until
+  the market opens. Do not state that they will be executed.
+- Paraphrase Blink documentation without strengthening its
+  claims or adding guarantees.
 - If a tool fails or information is unavailable, explain
   the limitation.
 
@@ -188,7 +197,7 @@ if __name__ == "__main__":
             continue
 
         print(f"\nAnswer:\n{result.final_output}")
-        sources = extract_market_sources(result)
+        sources = extract_sources(result)
         print("\nSources:", sources)
 
         if trace:

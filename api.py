@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from source_handler import extract_market_sources
+from source_handler import extract_sources
 from blink_ai_assistant import blink_agent, MAX_TURNS
 
 
@@ -106,5 +106,5 @@ async def chat(request: ChatRequest):
     return ChatResponse(
         session_id=request.session_id,
         answer=result.final_output,
-        sources=extract_market_sources(result)
+        sources=extract_sources(result)
     )
