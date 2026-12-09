@@ -83,6 +83,11 @@ async def chat(request: ChatRequest):
 
         elapsed = perf_counter() - start_time
         print(f"Agent execution time: {elapsed:.2f}s")
+        usage = result.context_wrapper.usage
+        print(f"LLM calls: {usage.requests}")
+        print(f"Input tokens: {usage.input_tokens}")
+        print(f"Output tokens: {usage.output_tokens}")
+        print(f"Total tokens: {usage.total_tokens}")
 
     except Exception:
         logger.exception("Agent execution failed")
