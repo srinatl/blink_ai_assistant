@@ -1,9 +1,12 @@
 import logging
 from uuid import uuid4
-
+from time import perf_counter
 from agents import Runner, SQLiteSession
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 from blink_ai_assistant import blink_agent, MAX_TURNS
 
@@ -14,7 +17,9 @@ app = FastAPI(
     title="Blink AI Assistant",
     version="1.0.0"
 )
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 sessions: dict[str, SQLiteSession] = {}
 
 
@@ -44,6 +49,9 @@ def create_session():
 
     return SessionResponse(session_id=session_id)
 
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC_DIR / "index.html")
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
@@ -64,12 +72,17 @@ async def chat(request: ChatRequest):
         )
 
     try:
+        start_time = perf_counter()
+
         result = await Runner.run(
             blink_agent,
             message,
             session=session,
             max_turns=MAX_TURNS
         )
+
+        elapsed = perf_counter() - start_time
+        print(f"Agent execution time: {elapsed:.2f}s")
 
     except Exception:
         logger.exception("Agent execution failed")
