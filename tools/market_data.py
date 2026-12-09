@@ -1,9 +1,12 @@
 from datetime import datetime, timezone
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 import json
 import yfinance as yf
 
+
 SUPPORTED_PERIODS = {"5d", "1mo", "3mo", "6mo", "1y", "5y"}
+MARKET_TIMEZONE = ZoneInfo("America/New_York")
 
 
 def get_market_data(
@@ -11,14 +14,15 @@ def get_market_data(
         period: str = "1mo",
         include_history: bool = False
 ) -> dict:
-    """Retrieve stock or ETF market data, including the latest daily
-    price bar, historical performance and optional daily price history.
+    """Retrieve stock or ETF market data, including the latest available
+    price observation and historical performance based on completed
+    daily trading sessions.
 
     Args:
         symbol: Stock or ETF ticker symbol, e.g. AAPL or SPY.
         period: Historical period: 5d, 1mo, 3mo, 6mo, 1y or 5y.
-        include_history: Include individual daily price observations
-            when detailed historical analysis is needed.
+        include_history: Include individual completed daily price
+            observations when detailed historical analysis is needed.
     """
 
     symbol = symbol.strip().upper()
@@ -43,49 +47,93 @@ def get_market_data(
 
     history = history.dropna(subset=["Close"]).sort_index()
 
-    if len(history) < 2:
-        raise ValueError(f"Insufficient price observations for {symbol}")
+    if history.empty:
+        raise ValueError(f"No valid price observations for {symbol}")
 
     currency = ticker.history_metadata.get("currency")
 
     if not currency:
         raise ValueError(f"Currency unavailable for {symbol}")
 
-    start_price = float(history["Close"].iloc[0])
-    end_price = float(history["Close"].iloc[-1])
+    retrieved_at = datetime.now(timezone.utc)
+    market_date = retrieved_at.astimezone(MARKET_TIMEZONE).date()
 
-    if start_price <= 0:
+    # Preserve the latest available price observation.
+    latest_date = history.index[-1].date()
+    latest_price = float(history["Close"].iloc[-1])
+
+    is_current_day = latest_date == market_date
+
+    latest_price_type = (
+        "potentially_incomplete_daily_price"
+        if is_current_day
+        else "daily_closing_price"
+    )
+
+    # Use only previous trading dates for historical performance.
+    completed_history = history[history.index.date < market_date]
+
+    if len(completed_history) < 2:
+        raise ValueError(
+            f"Insufficient completed price observations for {symbol}"
+        )
+
+    start_close_price = float(completed_history["Close"].iloc[0])
+    end_close_price = float(completed_history["Close"].iloc[-1])
+
+    if start_close_price <= 0:
         raise ValueError(f"Invalid starting price for {symbol}")
 
-    price_change = end_price - start_price
-    price_change_pct = (price_change / start_price) * 100
+    price_change = end_close_price - start_close_price
+    price_change_pct = (price_change / start_close_price) * 100
 
-    prices = history.reset_index()
+    if price_change > 0:
+        price_change_direction = "increase"
+    elif price_change < 0:
+        price_change_direction = "decrease"
+    else:
+        price_change_direction = "unchanged"
+
+    prices = completed_history.reset_index()
     prices["Date"] = prices["Date"].dt.strftime("%Y-%m-%d")
 
     result = {
         "symbol": symbol,
-        "source": f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/",
-        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "source": (
+            f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/"
+        ),
+        "retrieved_at_utc": retrieved_at.isoformat(),
         "price_currency": currency,
         "period": period,
         "interval": "1d",
-        "latest_bar": json.loads(
-            prices.tail(1).to_json(orient="records")
-        )[0],
+        "latest_price": {
+            "date": latest_date.isoformat(),
+            "price": round(latest_price, 4),
+            "price_type": latest_price_type
+        },
         "performance": {
             "start_date": prices["Date"].iloc[0],
             "end_date": prices["Date"].iloc[-1],
-            "start_price": round(start_price, 4),
-            "end_price": round(end_price, 4),
+            "start_close_price": round(start_close_price, 4),
+            "end_close_price": round(end_close_price, 4),
             "price_change": round(price_change, 4),
             "price_change_pct": round(price_change_pct, 2),
-            "highest_price": round(float(history["High"].max()), 4),
-            "lowest_price": round(float(history["Low"].min()), 4)
+            "price_change_direction": price_change_direction,
+            "highest_price": round(
+                float(completed_history["High"].max()), 4
+            ),
+            "lowest_price": round(
+                float(completed_history["Low"].min()), 4
+            ),
+            "num_trading_sessions": len(completed_history)
         },
         "note": (
-            "Daily bars may be delayed or incomplete. "
-            "Close and Adj Close are different. "
+            "Historical performance is calculated using closing prices "
+            "from previous trading dates only. "
+            "The current trading date is excluded from performance "
+            "calculations because its daily bar may be incomplete. "
+            "The latest available price is reported separately and "
+            "may be delayed. "
             "Price change does not represent total investment return."
         )
     }
@@ -132,11 +180,12 @@ def get_company_metrics(symbol: str) -> dict:
         "average_volume": info.get("averageVolume"),
         "trailing_eps": info.get("trailingEps"),
         "expense_ratio": info.get("annualReportExpenseRatio"),
-        "source": f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/",
+        "source": (
+            f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/"
+        ),
         "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
         "note": (
             "Financial metrics may have different reporting dates. "
             "Null values indicate unavailable or inapplicable metrics."
         )
     }
-

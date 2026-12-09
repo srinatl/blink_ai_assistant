@@ -1,15 +1,34 @@
+from datetime import datetime, timezone
+
 import pandas as pd
 import pytest
-
 
 from tools import market_data
 
 
-def make_history(closes, highs=None, lows=None):
-    dates = pd.date_range("2026-01-05", periods=len(closes), freq="D", tz="America/New_York", name="Date")
+# Friday 2026-01-09 10:00 in New York, during regular trading hours.
+NOW = datetime(2026, 1, 9, 15, 0, tzinfo=timezone.utc)
+
+
+def freeze_time(monkeypatch, now):
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(market_data, "datetime", FrozenDatetime)
+
+
+@pytest.fixture(autouse=True)
+def frozen_now(monkeypatch):
+    freeze_time(monkeypatch, NOW)
+
+
+def make_history(closes, highs=None, lows=None, opens=None, start="2026-01-05"):
+    dates = pd.date_range(start, periods=len(closes), freq="D", tz="America/New_York", name="Date")
     return pd.DataFrame(
         {
-            "Open": closes,
+            "Open": opens or closes,
             "High": highs or closes,
             "Low": lows or closes,
             "Close": closes,
@@ -63,17 +82,23 @@ def test_get_market_data(fake_ticker):
     assert result["price_currency"] == "USD"
     assert result["period"] == "5d"
     assert result["interval"] == "1d"
-    assert result["latest_bar"]["Date"] == "2026-01-07"
-    assert result["latest_bar"]["Close"] == 110.0
+    assert result["retrieved_at_utc"] == NOW.isoformat()
+    assert result["latest_price"] == {
+        "date": "2026-01-07",
+        "price": 110.0,
+        "price_type": "daily_closing_price"
+    }
     assert result["performance"] == {
         "start_date": "2026-01-05",
         "end_date": "2026-01-07",
-        "start_price": 100.0,
-        "end_price": 110.0,
+        "start_close_price": 100.0,
+        "end_close_price": 110.0,
         "price_change": 10.0,
         "price_change_pct": 10.0,
+        "price_change_direction": "increase",
         "highest_price": 112.0,
-        "lowest_price": 95.0
+        "lowest_price": 95.0,
+        "num_trading_sessions": 3
     }
     assert "history" not in result
 
@@ -96,8 +121,8 @@ def test_get_market_data_sorts_and_drops_missing_closes(fake_ticker):
     result = market_data.get_market_data("AAPL", include_history=True)
 
     assert [bar["Date"] for bar in result["history"]] == ["2026-01-05", "2026-01-07", "2026-01-08"]
-    assert result["performance"]["start_price"] == 100.0
-    assert result["performance"]["end_price"] == 80.0
+    assert result["performance"]["start_close_price"] == 100.0
+    assert result["performance"]["end_close_price"] == 80.0
 
 
 def test_get_market_data_encodes_symbol_in_source(fake_ticker):
@@ -124,10 +149,17 @@ def test_get_market_data_no_price_data(fake_ticker):
         market_data.get_market_data("AAPL")
 
 
+def test_get_market_data_no_valid_price_observations(fake_ticker):
+    fake_ticker._history = make_history([float("nan"), float("nan")])
+
+    with pytest.raises(ValueError, match="No valid price observations for AAPL"):
+        market_data.get_market_data("AAPL")
+
+
 def test_get_market_data_insufficient_observations(fake_ticker):
     fake_ticker._history = make_history([100.0, float("nan")])
 
-    with pytest.raises(ValueError, match="Insufficient price observations for AAPL"):
+    with pytest.raises(ValueError, match="Insufficient completed price observations for AAPL"):
         market_data.get_market_data("AAPL")
 
 
@@ -227,3 +259,121 @@ def test_get_etf_metrics(fake_ticker):
     assert result["total_revenue"] is None
     assert result["profit_margin"] is None
     assert result["market_cap"] is None
+
+
+def test_current_trading_day_bar_is_excluded_from_performance(fake_ticker):
+    fake_ticker._history = make_history([100.0, 110.0, 120.0, 999.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["performance"]["end_date"] == "2026-01-08"
+    assert result["performance"]["end_close_price"] == 120.0
+    assert result["performance"]["highest_price"] == 120.0
+    assert result["performance"]["num_trading_sessions"] == 3
+
+
+def test_latest_price_from_today_is_potentially_incomplete(fake_ticker):
+    fake_ticker._history = make_history([100.0, 110.0, 120.0, 999.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["latest_price"] == {
+        "date": "2026-01-09",
+        "price": 999.0,
+        "price_type": "potentially_incomplete_daily_price"
+    }
+
+
+def test_latest_price_from_previous_day_is_daily_closing_price(fake_ticker):
+    fake_ticker._history = make_history([100.0, 110.0, 120.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["latest_price"] == {
+        "date": "2026-01-08",
+        "price": 120.0,
+        "price_type": "daily_closing_price"
+    }
+    assert result["performance"]["end_date"] == "2026-01-08"
+
+
+def test_market_date_uses_new_york_time_not_utc(fake_ticker, monkeypatch):
+    # 2026-01-10 02:00 UTC is still 2026-01-09 21:00 in New York.
+    freeze_time(monkeypatch, datetime(2026, 1, 10, 2, 0, tzinfo=timezone.utc))
+    fake_ticker._history = make_history([100.0, 110.0, 120.0, 130.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["latest_price"]["date"] == "2026-01-09"
+    assert result["latest_price"]["price_type"] == "potentially_incomplete_daily_price"
+    assert result["performance"]["end_date"] == "2026-01-08"
+
+
+def test_current_day_bar_is_excluded_even_after_market_close(fake_ticker, monkeypatch):
+    # 2026-01-09 23:00 in New York, long after the 16:00 close.
+    freeze_time(monkeypatch, datetime(2026, 1, 10, 4, 0, tzinfo=timezone.utc))
+    fake_ticker._history = make_history([100.0, 110.0, 120.0, 130.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL", include_history=True)
+
+    assert result["latest_price"]["price_type"] == "potentially_incomplete_daily_price"
+    assert result["performance"]["end_date"] == "2026-01-08"
+    assert result["performance"]["end_close_price"] == 120.0
+    assert "2026-01-09" not in [bar["Date"] for bar in result["history"]]
+
+
+def test_performance_uses_closing_prices_not_opening_prices(fake_ticker):
+    fake_ticker._history = make_history(
+        [100.0, 105.0, 120.0],
+        opens=[50.0, 200.0, 300.0],
+        highs=[310.0, 310.0, 310.0],
+        lows=[40.0, 40.0, 40.0]
+    )
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["performance"]["start_close_price"] == 100.0
+    assert result["performance"]["end_close_price"] == 120.0
+    assert result["performance"]["price_change"] == 20.0
+    assert result["performance"]["price_change_pct"] == 20.0
+
+
+@pytest.mark.parametrize(
+    ("closes", "price_change", "direction"),
+    [
+        ([100.0, 110.0], 10.0, "increase"),
+        ([100.0, 90.0], -10.0, "decrease"),
+        ([100.0, 100.0], 0.0, "unchanged")
+    ]
+)
+def test_price_change_direction(fake_ticker, closes, price_change, direction):
+    fake_ticker._history = make_history(closes)
+
+    result = market_data.get_market_data("AAPL")
+
+    assert result["performance"]["price_change"] == price_change
+    assert result["performance"]["price_change_direction"] == direction
+
+
+@pytest.mark.parametrize(
+    ("closes", "start"),
+    [
+        ([100.0, 110.0], "2026-01-08"),
+        ([110.0], "2026-01-09"),
+        ([100.0], "2026-01-05")
+    ]
+)
+def test_fewer_than_two_completed_observations(fake_ticker, closes, start):
+    fake_ticker._history = make_history(closes, start=start)
+
+    with pytest.raises(ValueError, match="Insufficient completed price observations for AAPL"):
+        market_data.get_market_data("AAPL")
+
+
+def test_include_history_returns_only_completed_daily_bars(fake_ticker):
+    fake_ticker._history = make_history([100.0, 110.0, 120.0, 999.0], start="2026-01-06")
+
+    result = market_data.get_market_data("AAPL", include_history=True)
+
+    assert [bar["Date"] for bar in result["history"]] == ["2026-01-06", "2026-01-07", "2026-01-08"]
+    assert [bar["Close"] for bar in result["history"]] == [100.0, 110.0, 120.0]
