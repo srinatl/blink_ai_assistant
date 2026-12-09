@@ -1,0 +1,142 @@
+from datetime import datetime, timezone
+from urllib.parse import quote
+import json
+import yfinance as yf
+
+SUPPORTED_PERIODS = {"5d", "1mo", "3mo", "6mo", "1y", "5y"}
+
+
+def get_market_data(
+        symbol: str,
+        period: str = "1mo",
+        include_history: bool = False
+) -> dict:
+    """Retrieve stock or ETF market data, including the latest daily
+    price bar, historical performance and optional daily price history.
+
+    Args:
+        symbol: Stock or ETF ticker symbol, e.g. AAPL or SPY.
+        period: Historical period: 5d, 1mo, 3mo, 6mo, 1y or 5y.
+        include_history: Include individual daily price observations
+            when detailed historical analysis is needed.
+    """
+
+    symbol = symbol.strip().upper()
+
+    if not symbol:
+        raise ValueError("Symbol cannot be empty")
+
+    if period not in SUPPORTED_PERIODS:
+        raise ValueError(f"Unsupported period: {period}")
+
+    ticker = yf.Ticker(symbol)
+
+    history = ticker.history(
+        period=period,
+        interval="1d",
+        auto_adjust=False,
+        timeout=15
+    )
+
+    if history.empty:
+        raise ValueError(f"No price data available for {symbol}")
+
+    history = history.dropna(subset=["Close"]).sort_index()
+
+    if len(history) < 2:
+        raise ValueError(f"Insufficient price observations for {symbol}")
+
+    currency = ticker.history_metadata.get("currency")
+
+    if not currency:
+        raise ValueError(f"Currency unavailable for {symbol}")
+
+    start_price = float(history["Close"].iloc[0])
+    end_price = float(history["Close"].iloc[-1])
+
+    if start_price <= 0:
+        raise ValueError(f"Invalid starting price for {symbol}")
+
+    price_change = end_price - start_price
+    price_change_pct = (price_change / start_price) * 100
+
+    prices = history.reset_index()
+    prices["Date"] = prices["Date"].dt.strftime("%Y-%m-%d")
+
+    result = {
+        "symbol": symbol,
+        "source": f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/",
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "price_currency": currency,
+        "period": period,
+        "interval": "1d",
+        "latest_bar": json.loads(
+            prices.tail(1).to_json(orient="records")
+        )[0],
+        "performance": {
+            "start_date": prices["Date"].iloc[0],
+            "end_date": prices["Date"].iloc[-1],
+            "start_price": round(start_price, 4),
+            "end_price": round(end_price, 4),
+            "price_change": round(price_change, 4),
+            "price_change_pct": round(price_change_pct, 2),
+            "highest_price": round(float(history["High"].max()), 4),
+            "lowest_price": round(float(history["Low"].min()), 4)
+        },
+        "note": (
+            "Daily bars may be delayed or incomplete. "
+            "Close and Adj Close are different. "
+            "Price change does not represent total investment return."
+        )
+    }
+
+    if include_history:
+        result["history"] = json.loads(
+            prices.to_json(orient="records")
+        )
+
+    return result
+
+
+def get_company_metrics(symbol: str) -> dict:
+    """Retrieve company or ETF information and financial fundamentals."""
+
+    symbol = symbol.strip().upper()
+
+    if not symbol:
+        raise ValueError("Symbol cannot be empty")
+
+    ticker = yf.Ticker(symbol)
+    info = ticker.info
+
+    if not info or not info.get("quoteType"):
+        raise ValueError(f"No company information available for {symbol}")
+
+    return {
+        "symbol": symbol,
+        "name": info.get("longName") or info.get("shortName"),
+        "quote_type": info.get("quoteType"),
+        "sector": info.get("sector"),
+        "industry": info.get("industry"),
+        "currency": info.get("currency"),
+        "financial_currency": info.get("financialCurrency"),
+        "market_cap": info.get("marketCap"),
+        "trailing_pe": info.get("trailingPE"),
+        "forward_pe": info.get("forwardPE"),
+        "total_revenue": info.get("totalRevenue"),
+        "profit_margin": info.get("profitMargins"),
+        "dividend_yield": info.get("dividendYield"),
+        "total_assets": info.get("totalAssets"),
+        "52_week_high": info.get("fiftyTwoWeekHigh"),
+        "52_week_low": info.get("fiftyTwoWeekLow"),
+        "average_volume": info.get("averageVolume"),
+        "trailing_eps": info.get("trailingEps"),
+        "expense_ratio": info.get("annualReportExpenseRatio"),
+        "source": f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/",
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "note": (
+            "Financial metrics may have different reporting dates. "
+            "Null values indicate unavailable or inapplicable metrics."
+        )
+    }
+
