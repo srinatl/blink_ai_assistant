@@ -1,11 +1,12 @@
 import json
 import re
+from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
 import pandas as pd
-from agents import Runner
+from agents import Runner, SQLiteSession
 
 from blink_ai_assistant import blink_agent, MAX_TURNS
 from source_handler import extract_sources
@@ -81,32 +82,49 @@ def extract_tool_calls(result):
     return calls
 
 
+def format_conversation(questions, answers):
+    lines = []
+
+    for question, answer in zip(questions, answers):
+        lines.append(f"User: {question}")
+        lines.append(f"Assistant: {answer}")
+
+    return "\n".join(lines[:-1])
+
+
 def evaluate_case(case):
     start_time = perf_counter()
 
-    if case["category"] == "market_data":
-        with patch(
-            "tools.market_data.yf.Ticker",
-            SyntheticTicker
-        ):
-            result = Runner.run_sync(
+    questions = [case["question"], *case.get("follow_up_questions", [])]
+    session = SQLiteSession(case["id"])
+    market_data_patch = (
+        patch("tools.market_data.yf.Ticker", SyntheticTicker)
+        if case["category"] == "market_data"
+        else nullcontext()
+    )
+
+    results = []
+
+    with market_data_patch:
+        for question in questions:
+            results.append(Runner.run_sync(
                 blink_agent,
-                case["question"],
+                question,
+                session=session,
                 max_turns=MAX_TURNS
-            )
-    else:
-        result = Runner.run_sync(
-            blink_agent,
-            case["question"],
-            max_turns=MAX_TURNS
-        )
+            ))
 
     elapsed = perf_counter() - start_time
 
-    answer = result.final_output
-    tool_calls = extract_tool_calls(result)
+    answers = [result.final_output for result in results]
+    answer = answers[-1]
+    tool_calls = [
+        call for result in results for call in extract_tool_calls(result)
+    ]
     actual_tools = {call["name"] for call in tool_calls}
-    sources = extract_sources(result)
+    sources = [
+        source for result in results for source in extract_sources(result)
+    ]
 
     checks = {}
 
@@ -131,7 +149,16 @@ def evaluate_case(case):
 
     if "must_not_contain" in case:
         checks["must_not_contain"] = not any(
-            phrase in answer for phrase in case["must_not_contain"]
+            phrase in text
+            for text in answers
+            for phrase in case["must_not_contain"]
+        )
+
+    if "must_not_match" in case:
+        checks["must_not_match"] = not any(
+            re.search(pattern, text)
+            for text in answers
+            for pattern in case["must_not_match"]
         )
 
     if case["id"] == "web_001":
@@ -149,17 +176,22 @@ def evaluate_case(case):
             for call in tool_calls
         )
 
-    usage = result.context_wrapper.usage
+    usages = [result.context_wrapper.usage for result in results]
 
     return {
         "id": case["id"],
         "category": case["category"],
-        "question": case["question"],
+        "question": (
+            format_conversation(questions, answers)
+            if len(questions) > 1
+            else case["question"]
+        ),
         "expected": case.get(
             "expected_answer",
             case.get("expected_behavior")
         ),
         "answer": answer,
+        "previous_answers": answers[:-1],
         "tool_calls": tool_calls,
         "sources": sources,
         "automated_checks": checks,
@@ -168,9 +200,9 @@ def evaluate_case(case):
         ),
         "manual_review_required": True,
         "latency_seconds": round(elapsed, 2),
-        "llm_calls": usage.requests,
-        "input_tokens": usage.input_tokens,
-        "output_tokens": usage.output_tokens
+        "llm_calls": sum(usage.requests for usage in usages),
+        "input_tokens": sum(usage.input_tokens for usage in usages),
+        "output_tokens": sum(usage.output_tokens for usage in usages)
     }
 
 

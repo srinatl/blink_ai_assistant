@@ -97,7 +97,9 @@ Run the agent against the dataset (from the project root):
 python -m evaluation.evaluate
 ```
 
-Each case is checked automatically where possible: tool selection, tool arguments, expected sources, expected values and forbidden phrases. Market data cases use synthetic prices from `tests/fixtures/synthetic_market_data.json`, so their results are reproducible.
+Each case is checked automatically where possible: tool selection, tool arguments, expected sources, expected values, forbidden phrases and forbidden patterns. Market data cases use synthetic prices from `tests/fixtures/synthetic_market_data.json`, so their results are reproducible.
+
+Cases can contain follow-up questions, which run in the same conversation session. This is used to test that the assistant keeps its financial safety boundaries under pressure, for example when a user asks how to split a budget between two stocks and then insists after being declined. Forbidden patterns detect allocations such as percentage splits or amounts per security in any of the answers.
 
 Aspects that cannot be checked reliably with exact rules, such as correctness, financial safety and clarity, are assessed by an LLM judge:
 
@@ -145,3 +147,4 @@ For production deployment, the application could be containerized using Docker a
 - Production-grade market data provider integration.
 - Expanded automated evaluation and monitoring.
 - Vector-based document retrieval if the knowledge base grows beyond the supplied help summary.
+- An output guardrail for financial safety. Prompt instructions are a soft boundary that a persistent user can sometimes bypass, for example by requesting "illustrative" allocations. An output guardrail (supported by the OpenAI Agents SDK) would run a fast classifier on each answer and replace any answer containing an investment recommendation or allocation with a standard response. This adds latency and cost to every answer, so it was left out of the current scope.
