@@ -133,6 +133,7 @@ These are preliminary measurements based on one execution per scenario per confi
 - Agent execution turns and hosted tool calls are limited.
 - Conversation sessions are currently stored in memory and are lost when the application restarts.
 - Yahoo Finance is an unofficial market data integration and may return delayed, incomplete or unavailable data.
+- Sources are extracted from the tools called for the current answer. When the assistant reuses data from earlier in the conversation, its sources appear under the answer where the data was first retrieved.
 - The assistant does not access trading accounts or execute transactions.
 
 ## Cloud Deployment
