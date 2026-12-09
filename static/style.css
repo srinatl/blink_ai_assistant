@@ -169,6 +169,22 @@ button {
     text-decoration: underline;
 }
 
+.message-sources {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #ddd;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.message-sources a {
+    color: #25143d;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}
+
 /* Input area */
 
 .footer {
