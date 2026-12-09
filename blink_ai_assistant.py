@@ -78,14 +78,22 @@ blink_agent = Agent(
 
 
 if __name__ == "__main__":
-    result = Runner.run_sync(
-        blink_agent,
-        "מה ההבדל בין פקודת Market לפקודת Limit בבלינק?"
-    )
+    while True:
+        question = input("\nQuestion: ").strip()
 
-    print(result.final_output)
+        if question.lower() in {"exit", "quit"}:
+            break
 
-    for item in result.new_items:
-        print(type(item).__name__)
-        if item.type == "tool_call_item":
-            print(item.raw_item)
+        if not question:
+            continue
+
+        result = Runner.run_sync(blink_agent, question)
+
+        print(f"\nAnswer:\n{result.final_output}")
+
+        print("\nExecution trace:")
+        for item in result.new_items:
+            print(type(item).__name__)
+
+            if item.type == "tool_call_item":
+                print(item.raw_item)
