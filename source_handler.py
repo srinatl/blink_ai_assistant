@@ -4,7 +4,7 @@ BLINK_SOURCE_PREFIX = "https://heyblink.com/"
 YAHOO_SOURCE_PREFIX = "https://finance.yahoo.com/quote/"
 
 
-def iter_tool_outputs(result):
+def _iter_tool_outputs(result):
     """Yield agent tool outputs that are dictionaries."""
     for item in result.new_items:
         if item.type != "tool_call_output_item":
@@ -26,7 +26,7 @@ def extract_market_sources(result) -> list[dict]:
     """Extract market source metadata from agent tool outputs."""
     sources = {}
 
-    for output in iter_tool_outputs(result):
+    for output in _iter_tool_outputs(result):
         url = output.get("source")
         symbol = output.get("symbol")
 
@@ -47,7 +47,7 @@ def extract_documentation_sources(result) -> list[dict]:
     """Extract Blink documentation source metadata from agent tool outputs."""
     sources = {}
 
-    for output in iter_tool_outputs(result):
+    for output in _iter_tool_outputs(result):
         sections = output.get("sections")
 
         if not isinstance(sections, list):

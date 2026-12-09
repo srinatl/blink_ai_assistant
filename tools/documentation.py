@@ -41,7 +41,7 @@ CATEGORY_TITLES = {
 TITLE_CATEGORIES = {title: category for category, title in CATEGORY_TITLES.items()}
 
 
-def parse_documentation(text: str) -> dict:
+def _parse_documentation(text: str) -> dict:
     """Split the help document into its known sections, each with
     its own source URL. Unknown sections are skipped."""
 
@@ -95,7 +95,7 @@ def get_blink_documentation(category: BlinkCategory | None = None) -> dict:
     if category is not None and category not in CATEGORY_TITLES:
         raise ValueError(f"Unsupported category: {category}")
 
-    documentation = parse_documentation(
+    documentation = _parse_documentation(
         DOCUMENT_PATH.read_text(encoding="utf-8")
     )
 
@@ -108,11 +108,3 @@ def get_blink_documentation(category: BlinkCategory | None = None) -> dict:
     return documentation
 
 
-if __name__ == "__main__":
-    import json
-
-    print(json.dumps(
-        get_blink_documentation("investments"),
-        ensure_ascii=False,
-        indent=2
-    ))

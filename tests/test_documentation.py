@@ -105,8 +105,12 @@ def test_parse_documentation(sample_document):
     }
 
 
-def test_parse_documentation_without_sections():
-    assert documentation.parse_documentation("# Title\n\nIntro only.\n") == {
+def test_parse_documentation_without_sections(monkeypatch, tmp_path):
+    document_path = tmp_path / "blink_help.md"
+    document_path.write_text("# Title\n\nIntro only.\n", encoding="utf-8")
+    monkeypatch.setattr(documentation, "DOCUMENT_PATH", document_path)
+
+    assert documentation.get_blink_documentation() == {
         "note": "Intro only.",
         "sections": []
     }
