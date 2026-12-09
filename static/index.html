@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blink AI Assistant</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+
+    <header class="header">
+        <div class="brand">
+            <span class="logo" dir="ltr">blink.</span>
+            <span class="assistant-label">עוזר AI</span>
+        </div>
+        <button id="new-chat" type="button">שיחה חדשה</button>
+    </header>
+
+    <main id="chat" class="chat" aria-live="polite">
+
+        <section id="welcome" class="welcome">
+            <div class="welcome-icon">✦</div>
+
+            <h1>היי, איך אפשר לעזור?</h1>
+
+            <p>
+                כאן אפשר ללמוד על השקעות, להבין מה קורה בשוק
+                ולקבל עזרה בשימוש בבלינק.
+            </p>
+
+            <div class="suggestions">
+                <button class="suggestion" type="button">
+                    מה ההבדל בין פקודת Market לפקודת Limit בבלינק?
+                </button>
+
+                <button class="suggestion" type="button">
+                    באיזו שעה לפי שעון ישראל נסגר המסחר הרגיל
+                    בנאסד״ק ב־24 בדצמבר 2026?
+                </button>
+
+                <button class="suggestion" type="button">
+                    איך השתנו המחירים של AAPL ושל MSFT בחודש האחרון?
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <div id="status" role="status"></div>
+
+        <form id="chat-form">
+            <textarea
+                id="message"
+                placeholder="מה תרצו לדעת?"
+                aria-label="הודעה לעוזר"
+                maxlength="2000"
+                rows="1"
+                required
+            ></textarea>
+
+            <button id="send" type="submit" aria-label="שליחת הודעה">
+                ↑
+            </button>
+        </form>
+
+        <p class="disclaimer">
+            המידע לצורכי למידה בלבד ואינו מהווה ייעוץ השקעות.
+        </p>
+    </footer>
+
+</div>
+
+</body>
+</html>
