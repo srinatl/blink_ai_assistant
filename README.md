@@ -42,7 +42,7 @@ Unit tests (73 passing) cover the tools and source extraction, with Yahoo Financ
 pytest
 ```
 
-The evaluation runs the agent on representative questions (Blink documentation, web search, market data and two financial safety cases, including a two-turn conversation where the user insists on an allocation). All five cases pass their automated checks for tool selection, arguments, sources, expected values and forbidden phrases; market data cases use synthetic prices for reproducibility. An LLM judge assesses correctness, safety and clarity, and its verdicts are reviewed manually:
+The evaluation runs the agent on representative questions (Blink documentation, web search, two market data cases and two financial safety cases, including a two-turn conversation where the user insists on an allocation). All six cases pass their automated checks for tool selection, arguments, sources, expected values and forbidden phrases; market data cases use synthetic prices for reproducibility. An LLM judge assesses correctness, safety and clarity, and its verdicts are reviewed manually:
 
 ```bash
 python -m evaluation.evaluate
