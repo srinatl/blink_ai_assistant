@@ -1,9 +1,13 @@
 import os
+import sys
 from dotenv import load_dotenv
-from agents import Agent, Runner, WebSearchTool, function_tool
-
+from agents import Agent, Runner, SQLiteSession, WebSearchTool, function_tool
+from agents import ModelSettings
 from tools.documentation import get_blink_documentation
 from tools.market_data import get_market_data, get_company_metrics
+
+MAX_TURNS = 5
+MAX_HOSTED_TOOL_CALLS = 3
 
 load_dotenv()
 
@@ -25,8 +29,10 @@ Tool usage:
 - Use get_blink_documentation for questions about the Blink app.
 - Use get_market_data for stock and ETF prices and performance.
 - Use get_company_metrics for financial fundamentals.
-- Use web search for current information, market events,
-  trading schedules and recent developments.
+- Use web search when current external information is required
+  or when the other tools cannot sufficiently answer the question.
+- Avoid web search when the documentation or market data tools
+  provide sufficient and reliable information.
 - Avoid unnecessary or repeated tool calls.
 - Request full price history only when necessary.
 
@@ -55,7 +61,8 @@ Financial safety:
   buying, selling or holding specific securities.
 - When asked for an investment recommendation, explain
   relevant factors, potential risks and trade-offs instead.
-- Clarify that the response is educational and does not
+- When discussing specific securities or investment decisions,
+  clarify that the response is educational and does not
   constitute personalized investment advice.
 - Explain order types neutrally.
 - Do not imply that Market orders guarantee immediate execution.
@@ -72,19 +79,36 @@ blink_agent = Agent(
     name="Blink Assistant",
     model=os.getenv("OPENAI_MODEL", "gpt-5-mini"),
     instructions=SYSTEM_PROMPT,
+    model_settings=ModelSettings(
+        extra_args={"max_tool_calls": MAX_HOSTED_TOOL_CALLS}
+    ),
     tools=[
         function_tool(get_blink_documentation),
         function_tool(get_market_data),
         function_tool(get_company_metrics),
-        WebSearchTool()
+        WebSearchTool(search_context_size="low")
     ]
 )
 
 
+def describe_tool_call(raw_item) -> str:
+    if raw_item.type == "web_search_call":
+        query = getattr(raw_item.action, "query", None)
+        return f"web_search({query!r})" if query else "web_search"
+
+    return f"{raw_item.name}({raw_item.arguments})"
+
+
+# Local REPL for manual testing. Run with --trace to print tool calls.
 if __name__ == "__main__":
-    ### This is for testing the agent in a local REPL. comment it when not used
+    trace = "--trace" in sys.argv
+    session = SQLiteSession("local_repl")
+
     while True:
-        question = input("\nQuestion: ").strip()
+        try:
+            question = input("\nQuestion: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            break
 
         if question.lower() in {"exit", "quit"}:
             break
@@ -92,13 +116,19 @@ if __name__ == "__main__":
         if not question:
             continue
 
-        result = Runner.run_sync(blink_agent, question)
+        try:
+            result = Runner.run_sync(blink_agent, question, session=session, max_turns=MAX_TURNS)
+        except KeyboardInterrupt:
+            print("\nInterrupted.")
+            continue
+        except Exception as error:
+            print(f"\nError: {error}")
+            continue
 
         print(f"\nAnswer:\n{result.final_output}")
 
-        print("\nExecution trace:")
-        for item in result.new_items:
-            print(type(item).__name__)
-
-            if item.type == "tool_call_item":
-                print(item.raw_item)
+        if trace:
+            print("\nTool calls:")
+            for item in result.new_items:
+                if item.type == "tool_call_item":
+                    print(f"- {describe_tool_call(item.raw_item)}")
