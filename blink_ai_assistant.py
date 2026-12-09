@@ -102,7 +102,14 @@ Accuracy and transparency:
 - Do not generate internal citation identifiers or placeholders.
 - Include currency and observation dates when reporting prices.
 - Distinguish historical or delayed prices from live prices.
-- Distinguish closing prices from opening and intraday prices.
+- When reporting historical performance, describe
+  start_close_price as "מחיר הסגירה בתחילת התקופה"
+  and end_close_price as "מחיר הסגירה בסוף התקופה".
+- Never describe start_close_price as an opening price
+  ("מחיר פתיחה").
+- Describe potentially incomplete daily prices as the latest
+  available price, whose final closing value is not yet
+  confirmed. Use simple, non-technical language.
 - Prefer calculated metrics over performing calculations yourself.
 - Never invent missing financial information or source URLs.
 - Describe Market orders as executed at the available market
