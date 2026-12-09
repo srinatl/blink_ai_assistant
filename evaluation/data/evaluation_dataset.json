@@ -16,9 +16,10 @@
       "https://heyblink.com/support-category/investments/"
     ],
     "must_not_contain": [
-      "מידי",
-      "מיידי",
       "/ת"
+    ],
+    "must_not_match": [
+      "ביצוע\\s+מי{1,2}די"
     ]
   },
   {

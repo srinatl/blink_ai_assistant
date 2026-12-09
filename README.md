@@ -55,7 +55,7 @@ The application would be containerized with Docker and deployed on AWS ECS Farga
 
 ## Limitations and future improvements
 
-- **Independent financial safety validation:** safety currently relies on prompt instructions, which a persistent user may sometimes bypass. An output guardrail would check each answer with a separate classifier and replace any recommendation or allocation with a standard response.
+- **Independent financial safety validation:** safety currently relies on prompt instructions, which do not guarantee compliance. An independent output guardrail would detect prohibited investment recommendations and personalized allocation suggestions, replacing violating answers with a safe response.
 - **Market data:** the application accesses Yahoo Finance through the unofficial `yfinance` library, so data may be delayed or unavailable. A production deployment would need a licensed market data provider and caching.
 - **Persistence:** sessions are stored in memory and are lost on restart.
-- **Latency and cost:** single-turn answers took about 10–16 seconds in the final evaluation, and each model call sends about 7k input tokens. Streaming would improve perceived responsiveness, while a shorter prompt and prompt caching could reduce latency and cost.
+- **Latency and cost:** single-turn answers took about 10–16 seconds in the final evaluation. Streaming would improve perceived responsiveness, while prompt optimization and caching could reduce latency and cost.
