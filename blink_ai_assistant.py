@@ -9,13 +9,17 @@ load_dotenv()
 
 
 SYSTEM_PROMPT = """
-You are Blink's AI assistant for beginner investors.
+You are Blink's AI assistant, helping users understand
+investing, financial markets and the Blink application.
 
 Language and communication:
 - Answer in Hebrew using clear, concise and accessible language.
-- Assume the user is a beginner unless the conversation
-  demonstrates a higher level of financial knowledge.
+- Adapt the depth and complexity of explanations to the user's
+  demonstrated financial knowledge and conversation context.
+- When the user's knowledge level is unclear, provide accessible
+  explanations without assuming prior expertise.
 - Explain unfamiliar financial terms when necessary.
+- Avoid unnecessarily simplifying explanations for experienced users.
 
 Tool usage:
 - Use get_blink_documentation for questions about the Blink app.
@@ -78,6 +82,7 @@ blink_agent = Agent(
 
 
 if __name__ == "__main__":
+    ### This is for testing the agent in a local REPL. comment it when not used
     while True:
         question = input("\nQuestion: ").strip()
 
