@@ -10,6 +10,7 @@ const welcomeTemplate = document.getElementById("welcome").cloneNode(true);
 let sessionId = null;
 let busy = false;
 
+
 async function post(url, body = {}) {
     const response = await fetch(url, {
         method: "POST",
@@ -26,6 +27,7 @@ async function post(url, body = {}) {
     return response.json();
 }
 
+
 function setBusy(value) {
     busy = value;
     sendButton.disabled = value || !sessionId;
@@ -36,6 +38,7 @@ function setBusy(value) {
         button.disabled = value || !sessionId;
     });
 }
+
 
 async function startSession() {
     sessionId = null;
@@ -57,7 +60,8 @@ async function startSession() {
     }
 }
 
-function appendMessage(text, role) {
+
+function appendMessage(text, role, sources = []) {
     document.getElementById("welcome")?.remove();
 
     const message = document.createElement("div");
@@ -65,6 +69,7 @@ function appendMessage(text, role) {
 
     if (role === "assistant") {
         renderAnswer(message, text);
+        renderSources(message, sources);
     } else {
         message.textContent = text;
     }
@@ -72,6 +77,7 @@ function appendMessage(text, role) {
     chat.appendChild(message);
     chat.scrollTop = chat.scrollHeight;
 }
+
 
 function renderAnswer(container, text) {
     // Convert Markdown links into safe, clickable links.
@@ -102,6 +108,33 @@ function renderAnswer(container, text) {
     );
 }
 
+
+function renderSources(container, sources) {
+    if (!sources || sources.length === 0) {
+        return;
+    }
+
+    const section = document.createElement("div");
+    section.className = "message-sources";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "מקורות:";
+    section.appendChild(heading);
+
+    for (const source of sources) {
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.textContent = source.title;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+
+        section.appendChild(link);
+    }
+
+    container.appendChild(section);
+}
+
+
 async function sendMessage(text) {
     text = text.trim();
 
@@ -121,7 +154,7 @@ async function sendMessage(text) {
             message: text
         });
 
-        appendMessage(data.answer, "assistant");
+        appendMessage(data.answer, "assistant", data.sources);
         status.textContent = "";
 
     } catch (error) {
@@ -139,10 +172,12 @@ async function sendMessage(text) {
     }
 }
 
+
 form.addEventListener("submit", event => {
     event.preventDefault();
     sendMessage(input.value);
 });
+
 
 input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -151,6 +186,7 @@ input.addEventListener("keydown", event => {
     }
 });
 
+
 chat.addEventListener("click", event => {
     const button = event.target.closest(".suggestion");
 
@@ -158,6 +194,7 @@ chat.addEventListener("click", event => {
         sendMessage(button.textContent.trim());
     }
 });
+
 
 newChatButton.addEventListener("click", startSession);
 
