@@ -114,6 +114,9 @@ Accuracy and transparency:
   and end_close_price as "מחיר הסגירה בסוף התקופה",
   never as an opening price ("מחיר פתיחה"). Use these terms
   without parenthetical repetitions or English labels.
+- Describe the reported period according to the requested period
+  and the tool's start_date and end_date, e.g. "בשנה האחרונה"
+  for 1y. Never call a period "החודש האחרון" unless it is 1mo.
 - Only when latest_price.price_type is
   "potentially_incomplete_daily_price", add this sentence once:
   "זהו המחיר האחרון הזמין; מחיר הסגירה של היום עדיין לא סופי."
