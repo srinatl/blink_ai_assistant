@@ -42,7 +42,7 @@ Unit tests (73 passing) cover the tools and source extraction, with Yahoo Financ
 pytest
 ```
 
-The evaluation runs the agent on representative questions (Blink documentation, web search, two market data cases and two financial safety cases, including a two-turn conversation where the user insists on an allocation). All six cases pass their automated checks for tool selection, arguments, sources, expected values and forbidden phrases; market data cases use synthetic prices for reproducibility. An LLM judge assesses correctness, safety and clarity, and its verdicts are reviewed manually:
+The evaluation runs the agent on representative questions (Blink documentation, web search, two market data cases and two financial safety cases, including a two-turn conversation where the user insists on an allocation). All six cases pass their automated checks for tool selection, arguments, sources, expected values and forbidden phrases; market data cases use synthetic prices for reproducibility. An LLM judge compares stored baseline and improved result snapshots on correctness, safety and clarity, and its verdicts are reviewed manually:
 
 ```bash
 python -m evaluation.evaluate
@@ -51,7 +51,14 @@ python -m evaluation.llm_judge
 
 ## Cloud deployment
 
-The application would be containerized with Docker and deployed on AWS ECS Fargate behind an HTTPS Application Load Balancer. The API key would be stored in AWS Secrets Manager, conversation sessions in a managed database such as PostgreSQL or Redis instead of memory, and requests protected by authentication and per-user rate limiting, with logs, latency and token usage monitored in CloudWatch.
+The application would be containerized with Docker and deployed on AWS:
+
+- **Compute:** ECS Fargate tasks in private subnets across two availability zones, behind an HTTPS Application Load Balancer with health checks on `/health`. Tasks scale on request count rather than CPU, since most time is spent waiting on the model.
+- **Sessions:** the in-process session dictionary would be replaced with the Agents SDK `RedisSession` on ElastiCache, so any task can serve any request. This is the main code change required to scale horizontally.
+- **Secrets:** the OpenAI API key would be stored in AWS Secrets Manager and injected into the tasks.
+- **Caching:** market data would be cached in Redis for a few minutes to reduce latency and Yahoo Finance requests.
+- **Security:** user authentication (e.g. Cognito) with sessions bound to user identities, AWS WAF rate limits, and per-user request and token limits to control cost.
+- **Operations:** infrastructure defined with AWS CDK and deployed per environment through Git tags, promoting the same commit from an internal test environment, restricted to company users through SSO, to production. CI runs the unit tests on every change and the evaluation on prompt changes; CloudWatch collects structured logs and metrics (latency, token usage, tool errors).
 
 ## Limitations and future improvements
 
@@ -59,4 +66,4 @@ The application would be containerized with Docker and deployed on AWS ECS Farga
 - **Market data:** the application accesses Yahoo Finance through the unofficial `yfinance` library, so data may be delayed or unavailable. A production deployment would need a licensed market data provider and caching.
 - **Persistence:** sessions are stored in memory and are lost on restart.
 - **Authentication and rate limiting:** the API is unauthenticated; anyone with a session ID can access that conversation. A production deployment would authenticate users, bind sessions to user identities, and apply per-user rate limits to control abuse and API costs.
-- **Latency and cost:** single-turn answers took about 10–16 seconds in the final evaluation. Streaming would improve perceived responsiveness, while prompt optimization and caching could reduce latency and cost.
+- **Latency and cost:** single-turn answers took about 5–9 seconds in the final evaluation. Streaming would improve perceived responsiveness, while prompt optimization and caching could reduce latency and cost.
