@@ -64,6 +64,6 @@ The application would be containerized with Docker and deployed on AWS:
 
 - **Independent financial safety validation:** safety currently relies on prompt instructions, which do not guarantee compliance. An independent output guardrail would detect prohibited investment recommendations and personalized allocation suggestions, replacing violating answers with a safe response.
 - **Market data:** the application accesses Yahoo Finance through the unofficial `yfinance` library, so data may be delayed or unavailable. A production deployment would need a licensed market data provider and caching.
-- **Persistence:** sessions are stored in memory and are lost on restart.
+- **Persistence and history size:** sessions are stored in memory, are lost on restart, and are never expired, and the full conversation history is sent to the model on every turn. A production deployment would store sessions in Redis with a TTL and limit the history sent to the model to recent complete exchanges.
 - **Authentication and rate limiting:** the API is unauthenticated; anyone with a session ID can access that conversation. A production deployment would authenticate users, bind sessions to user identities, and apply per-user rate limits to control abuse and API costs.
 - **Latency and cost:** single-turn answers took about 5–9 seconds in the final evaluation. Streaming would improve perceived responsiveness, while prompt optimization and caching could reduce latency and cost.
