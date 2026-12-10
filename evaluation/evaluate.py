@@ -176,6 +176,11 @@ def evaluate_case(case):
             for call in tool_calls
         )
 
+    if case["id"] == "market_002":
+        checks["latest_price"] = bool(
+            re.search(r"(?<![\d.,])105(?:\.0+)?(?![\d.,]*\d)", answer)
+        )
+
     usages = [result.context_wrapper.usage for result in results]
 
     return {
