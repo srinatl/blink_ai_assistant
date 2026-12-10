@@ -133,6 +133,8 @@ def get_market_data(
         "note": (
             "Historical performance is calculated using closing prices "
             "from previous trading dates only. "
+            "highest_price and lowest_price are intraday highs and lows, "
+            "not closing prices. "
             "The current trading date is excluded from performance "
             "calculations because its daily bar may be incomplete. "
             "The latest available price is reported separately and "
