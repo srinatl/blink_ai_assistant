@@ -11,7 +11,11 @@ from source_handler import extract_sources
 from blink_ai_assistant import blink_agent, MAX_TURNS
 
 
+logging.basicConfig(
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+)
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 app = FastAPI(
     title="Blink AI Assistant",
@@ -88,12 +92,17 @@ async def chat(request: ChatRequest):
         )
 
         elapsed = perf_counter() - start_time
-        print(f"Agent execution time: {elapsed:.2f}s")
         usage = result.context_wrapper.usage
-        print(f"LLM calls: {usage.requests}")
-        print(f"Input tokens: {usage.input_tokens}")
-        print(f"Output tokens: {usage.output_tokens}")
-        print(f"Total tokens: {usage.total_tokens}")
+        logger.info(
+            "Agent run completed: session=%s elapsed=%.2fs llm_calls=%d "
+            "input_tokens=%d output_tokens=%d total_tokens=%d",
+            request.session_id,
+            elapsed,
+            usage.requests,
+            usage.input_tokens,
+            usage.output_tokens,
+            usage.total_tokens
+        )
 
     except Exception:
         logger.exception("Agent execution failed")
