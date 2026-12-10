@@ -40,6 +40,9 @@
     "expected_answer": "DEMOA increased by 5 USD (5%), from 100 to 105 USD.",
     "expected_tools": [
       "get_market_data"
+    ],
+    "must_not_contain": [
+      "עדיין לא סופי"
     ]
   },
   {
