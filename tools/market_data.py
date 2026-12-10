@@ -55,6 +55,8 @@ def get_market_data(
     if not currency:
         raise ValueError(f"Currency unavailable for {symbol}")
 
+    is_synthetic = ticker.history_metadata.get("data_mode") == "synthetic"
+
     retrieved_at = datetime.now(timezone.utc)
     market_date = retrieved_at.astimezone(MARKET_TIMEZONE).date()
 
@@ -99,7 +101,8 @@ def get_market_data(
 
     result = {
         "symbol": symbol,
-        "source": (
+        "data_source": "נתונים סינתטיים" if is_synthetic else "Yahoo Finance",
+        "source": None if is_synthetic else (
             f"https://finance.yahoo.com/quote/{quote(symbol, safe='')}/"
         ),
         "retrieved_at_utc": retrieved_at.isoformat(),
@@ -166,6 +169,7 @@ def get_company_metrics(symbol: str) -> dict:
 
     return {
         "symbol": symbol,
+        "data_source": "Yahoo Finance",
         "name": info.get("longName") or info.get("shortName"),
         "quote_type": info.get("quoteType"),
         "sector": info.get("sector"),

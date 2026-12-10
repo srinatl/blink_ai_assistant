@@ -31,7 +31,8 @@ class SyntheticTicker:
         )
 
         self.history_metadata = {
-            "currency": data["price_currency"]
+            "currency": data["price_currency"],
+            "data_mode": data["data_mode"]
         }
 
         self.series = next(

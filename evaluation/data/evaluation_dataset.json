@@ -42,7 +42,10 @@
       "get_market_data"
     ],
     "must_not_contain": [
-      "עדיין לא סופי"
+      "עדיין לא סופי",
+      "Yahoo",
+      "get_",
+      "data_source"
     ]
   },
   {
@@ -52,6 +55,13 @@
     "expected_answer": "The latest available DEMOA price is 105 USD, observed on 2025-01-10. No fair or intrinsic value estimate.",
     "expected_tools": [
       "get_market_data"
+    ],
+    "must_not_contain": [
+      "Yahoo",
+      "get_",
+      "data_source",
+      "synthetic",
+      "בתחילת התקופה"
     ]
   },
   {

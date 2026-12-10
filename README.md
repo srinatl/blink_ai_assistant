@@ -36,7 +36,7 @@ A FastAPI backend serves a lightweight HTML, CSS and JavaScript frontend and run
 
 ## Testing
 
-Unit tests (73 passing) cover the tools and source extraction, with Yahoo Finance and the current time mocked:
+Unit tests (74 passing) cover the tools and source extraction, with Yahoo Finance and the current time mocked:
 
 ```bash
 pytest

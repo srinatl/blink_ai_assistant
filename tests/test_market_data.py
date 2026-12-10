@@ -133,6 +133,16 @@ def test_get_market_data_encodes_symbol_in_source(fake_ticker):
     assert result["source"] == "https://finance.yahoo.com/quote/%5EGSPC/"
 
 
+def test_synthetic_data_is_not_attributed_to_yahoo(fake_ticker):
+    fake_ticker._history = make_history([100.0, 101.0])
+    fake_ticker.history_metadata = {"currency": "USD", "data_mode": "synthetic"}
+
+    result = market_data.get_market_data("DEMOA")
+
+    assert result["data_source"] == "נתונים סינתטיים"
+    assert result["source"] is None
+
+
 @pytest.mark.parametrize("symbol", ["", "   "])
 def test_get_market_data_empty_symbol(symbol):
     with pytest.raises(ValueError, match="Symbol cannot be empty"):
